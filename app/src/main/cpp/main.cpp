@@ -86,9 +86,15 @@ static void RenderAppUI() {
     static std::string lastQuery = "\x01";
     static std::vector<const KTUI_Icons::IconEntry*> filtered;
 
+    // Respeita a barra de status / notch no topo
+    if (g_ui.safeAreaTop > 0) {
+        int topDp = static_cast<int>(g_ui.safeAreaTop / g_ui.dpiScale);
+        if (topDp > 0) g_ui.Spacing(topDp);
+    }
+
     // 1. Barra superior: Tema + Contador
     g_ui.ThemeSwitcherButton(145, 34);
-    g_ui.SameLineRight(115);
+    g_ui.SameLineRight(120);
     g_ui.Badge(std::to_string(filtered.size()) + " icons", g_ui.style.accent);
 
     g_ui.Spacing(6);
@@ -109,8 +115,19 @@ static void RenderAppUI() {
 
     g_ui.Spacing(6);
 
+    // Captura a posição Y real onde a caixa começa na tela
+    const int gridTopPx = g_ui.GetCursorY();
+
+    // O ID muda com o tamanho do filtro para resetar o scroll para o topo a cada busca
+    std::string childId = "grid_view_" + std::to_string(filtered.size());
+
     // 3. Grade Virtualizada Rolável (-1 ocupa até o fim da tela)
-    if (auto child = g_ui.Child("grid_view", -1, -1, true)) {
+    if (auto child = g_ui.Child(childId, -1, -1, true)) {
+        if (filtered.empty()) {
+            g_ui.TextColored(g_ui.style.textDim, "Nenhum ícone encontrado para \"" + searchQuery + "\"");
+            return;
+        }
+
         int availW = g_ui.GetAvailWidth();
         int minCardPx = static_cast<int>(155.0f * g_ui.dpiScale);
         int cols = std::max(2, availW / std::max(1, minCardPx));
@@ -122,20 +139,18 @@ static void RenderAppUI() {
         int totalItems = static_cast<int>(filtered.size());
         int totalRows = (totalItems + cols - 1) / cols;
 
-        // Descobre qual faixa de linhas está visível na tela agora
-        int topClipPx = static_cast<int>(120.0f * g_ui.dpiScale);
-        int hiddenTopPx = std::max(0, topClipPx - g_ui.GetCursorY());
+        // Calcula a faixa visível com base no topo real da caixa (gridTopPx)
+        int hiddenTopPx = std::max(0, gridTopPx - g_ui.GetCursorY());
         int firstVisibleRow = std::max(0, (hiddenTopPx / std::max(1, rowStepPx)) - 1);
-        int visibleRowsCount = (g_height / std::max(1, rowStepPx)) + 4;
+        int visibleHeightPx = std::max(1, g_height - gridTopPx);
+        int visibleRowsCount = (visibleHeightPx / std::max(1, rowStepPx)) + 4;
         int lastVisibleRow = std::min(totalRows, firstVisibleRow + visibleRowsCount);
 
-        // Pula as linhas acima da tela sem criar widgets
         if (firstVisibleRow > 0) {
             int skipTopDp = static_cast<int>((firstVisibleRow * rowStepPx) / g_ui.dpiScale);
             g_ui.Spacing(skipTopDp);
         }
 
-        // Desenha apenas as linhas visíveis
         g_ui.Columns(cols);
         for (int row = firstVisibleRow; row < lastVisibleRow; ++row) {
             for (int c = 0; c < cols; ++c) {
@@ -157,7 +172,6 @@ static void RenderAppUI() {
         }
         g_ui.Columns(1);
 
-        // Preenche o espaço abaixo para manter a barra de rolagem proporcional
         int remainingRows = std::max(0, totalRows - lastVisibleRow);
         if (remainingRows > 0) {
             int skipBotDp = static_cast<int>((remainingRows * rowStepPx) / g_ui.dpiScale);
