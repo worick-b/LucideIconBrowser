@@ -29,14 +29,14 @@ target_compile_options(
     lucidebrowser
     PRIVATE
         $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-unused-function -Wno-attributes -Wno-cast-function-type -Wno-ignored-qualifiers>
-        $<$<CONFIG:Release>:-Os -ffunction-sections -fdata-sections -fno-math-errno -fno-trapping-math>
+        $<$<CONFIG:Release>:-Os -flto=thin -ffunction-sections -fdata-sections -fno-math-errno -fno-trapping-math>
 )
 
 target_link_options(
     lucidebrowser
     PRIVATE
         -Wl,-z,max-page-size=16384
-        $<$<CONFIG:Release>:-Wl,--gc-sections -Wl,--strip-all>
+        $<$<CONFIG:Release>:-flto=thin -Wl,--gc-sections -Wl,--strip-all>
 )
 
 find_library(log-lib log REQUIRED)
