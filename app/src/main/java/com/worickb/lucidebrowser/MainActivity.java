@@ -22,6 +22,13 @@ import javax.microedition.khronos.opengles.GL10;
 
 public class MainActivity extends Activity {
 
+    private static final int TOUCH_DOWN = 0;
+    private static final int TOUCH_UP   = 1;
+    private static final int TOUCH_MOVE = 2;
+
+    private static final int KEY_BACKSPACE = 1;
+    private static final int KEY_ENTER     = 2;
+
     private KtuiGLSurfaceView glView;
     private int topInsetPx = 0;
     private int bottomInsetPx = 0;
@@ -31,6 +38,7 @@ public class MainActivity extends Activity {
     }
 
     public native void nativeInit(float density);
+    public native void nativeDestroy();
     public native void nativeResize(int w, int h, int topInset, int bottomInset);
     public native int nativeRender();
     public native void nativeTouch(int action, int x, int y);
@@ -75,13 +83,26 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        glView.onResume();
+        if (glView != null) {
+            glView.onResume();
+        }
     }
 
     @Override
     protected void onPause() {
+        if (glView != null) {
+            glView.cancelPendingRedraw();
+            glView.onPause();
+        }
         super.onPause();
-        glView.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (glView != null) {
+            glView.queueEvent(this::nativeDestroy);
+        }
+        super.onDestroy();
     }
 
     // --- Métodos chamados pelo C++ via JNI ---
@@ -124,12 +145,17 @@ public class MainActivity extends Activity {
         public KtuiGLSurfaceView(Context context) {
             super(context);
             setEGLContextClientVersion(3);
-            setEGLConfigChooser(8, 8, 8, 8, 16, 8); // Stencil 8-bit para NanoVG
+            setEGLConfigChooser(8, 8, 8, 8, 16, 8);
+            setPreserveEGLContextOnPause(true);
             setRenderer(this);
             setRenderMode(RENDERMODE_WHEN_DIRTY);
 
             setFocusable(true);
             setFocusableInTouchMode(true);
+        }
+
+        public void cancelPendingRedraw() {
+            removeCallbacks(redrawRunnable);
         }
 
         @Override
@@ -160,14 +186,14 @@ public class MainActivity extends Activity {
 
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    action = 0;
+                    action = TOUCH_DOWN;
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    action = 1;
+                    action = TOUCH_UP;
                     break;
                 case MotionEvent.ACTION_MOVE:
-                    action = 2;
+                    action = TOUCH_MOVE;
                     break;
                 default:
                     action = -1;
@@ -208,7 +234,7 @@ public class MainActivity extends Activity {
                         final int count = beforeLength;
                         queueEvent(() -> {
                             for (int i = 0; i < count; i++) {
-                                nativeKeySpecial(1);
+                                nativeKeySpecial(KEY_BACKSPACE);
                             }
                         });
                         requestRender();
@@ -220,11 +246,11 @@ public class MainActivity extends Activity {
                 public boolean sendKeyEvent(KeyEvent event) {
                     if (event.getAction() == KeyEvent.ACTION_DOWN) {
                         if (event.getKeyCode() == KeyEvent.KEYCODE_DEL) {
-                            queueEvent(() -> nativeKeySpecial(1));
+                            queueEvent(() -> nativeKeySpecial(KEY_BACKSPACE));
                             requestRender();
                             return true;
                         } else if (event.getKeyCode() == KeyEvent.KEYCODE_ENTER) {
-                            queueEvent(() -> nativeKeySpecial(2));
+                            queueEvent(() -> nativeKeySpecial(KEY_ENTER));
                             requestRender();
                             return true;
                         }
