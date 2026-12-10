@@ -1,4 +1,4 @@
-name: Build Lucide Browser APK
+name: Build
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
         run: |
           mkdir -p app/src/main/cpp
           rm -rf third_party
-          git clone --depth 1 https://github.com/worick-b/KiraThorneUI third_party
+          git clone --depth 1 https://github.com third_party
           cp third_party/include/KiraThorneUI_Android.h app/src/main/cpp/
           cp third_party/include/KiraThorneUI_Icons.h app/src/main/cpp/
           cp third_party/third_party/nanovg/* app/src/main/cpp/
@@ -76,5 +76,5 @@ jobs:
       - name: Upload do APK gerado
         uses: actions/upload-artifact@v4
         with:
-          name: LucideBrowser-APK
+          name: Build
           path: app/build/outputs/apk/debug/*.apk
