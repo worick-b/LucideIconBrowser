@@ -256,13 +256,13 @@ void RenderIconGrid(
         const int countInRow = std::min(cols, totalItems - startIdx);
 
         for (int c = 0; c < countInRow; ++c) {
-            const auto* icon = filtered.at(static_cast<std::size_t>(startIdx + c));
+            const auto* icon = *(filtered.begin() + (startIdx + c));
             rowLabels.push_back(FormatIconLabel(icon->utf8, icon->name));
         }
 
         const int clickedCol = g_app.ui.ButtonRow(rowLabels, LayoutMetrics::kIconBtnHeightDp);
         if (clickedCol >= 0 && clickedCol < countInRow) {
-            const auto* chosen = filtered.at(static_cast<std::size_t>(startIdx + clickedCol));
+            const auto* chosen = *(filtered.begin() + (startIdx + clickedCol));
             std::string code = "KTUI_Icons::";
             code.append(chosen->name);
             OnCopyClipboardJNI(code);
