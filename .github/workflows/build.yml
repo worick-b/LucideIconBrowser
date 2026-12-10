@@ -30,6 +30,9 @@ jobs:
           cp tmp_ktui/include/KiraThorneUI_Android.h app/src/main/cpp/
           cp tmp_ktui/include/KiraThorneUI_Icons.h app/src/main/cpp/
           cp -r tmp_ktui/third_party/nanovg/* app/src/main/cpp/
+          cp tmp_ktui/android/proguard-rules.pro app/proguard-rules.pro
+          echo "" >> app/proguard-rules.pro
+          echo "-keep class com.worickb.lucidebrowser.** { *; }" >> app/proguard-rules.pro
           rm -rf tmp_ktui
 
       - name: Configurar JDK 17
