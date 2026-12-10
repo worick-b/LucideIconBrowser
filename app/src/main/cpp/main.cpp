@@ -118,11 +118,15 @@ static void RenderAppUI() {
     // Captura a posição Y real onde a caixa começa na tela
     const int gridTopPx = g_ui.GetCursorY();
 
+    // Calcula a altura exata disponível até o fim da tela em dp (evita corte na 1ª linha)
+    int availHeightPx = g_height - gridTopPx - g_ui.safeAreaBottom - static_cast<int>(10.0f * g_ui.dpiScale);
+    int childHeightDp = std::max(120, static_cast<int>(availHeightPx / g_ui.dpiScale));
+
     // O ID muda com o tamanho do filtro para resetar o scroll para o topo a cada busca
     std::string childId = "grid_view_" + std::to_string(filtered.size());
 
-    // 3. Grade Virtualizada Rolável (-1 ocupa até o fim da tela)
-    if (auto child = g_ui.Child(childId, -1, -1, true)) {
+    // 3. Grade Virtualizada Rolável com altura explícita
+    if (auto child = g_ui.Child(childId, -1, childHeightDp, true)) {
         if (filtered.empty()) {
             g_ui.TextColored(g_ui.style.textDim, "Nenhum ícone encontrado para \"" + searchQuery + "\"");
             return;
@@ -139,11 +143,9 @@ static void RenderAppUI() {
         int totalItems = static_cast<int>(filtered.size());
         int totalRows = (totalItems + cols - 1) / cols;
 
-        // Calcula a faixa visível com base no topo real da caixa (gridTopPx)
         int hiddenTopPx = std::max(0, gridTopPx - g_ui.GetCursorY());
         int firstVisibleRow = std::max(0, (hiddenTopPx / std::max(1, rowStepPx)) - 1);
-        int visibleHeightPx = std::max(1, g_height - gridTopPx);
-        int visibleRowsCount = (visibleHeightPx / std::max(1, rowStepPx)) + 4;
+        int visibleRowsCount = std::max(15, (availHeightPx / std::max(1, rowStepPx)) + 6);
         int lastVisibleRow = std::min(totalRows, firstVisibleRow + visibleRowsCount);
 
         if (firstVisibleRow > 0) {
@@ -165,6 +167,7 @@ static void RenderAppUI() {
                     std::string code = "KTUI_Icons::";
                     code.append(icon->name);
                     OnCopyClipboardJNI(code);
+                    OnShowKeyboardJNI(false);
                     g_ui.Toast("Copiado: " + code, g_ui.style.success);
                 }
                 g_ui.NextColumn();
