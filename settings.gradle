@@ -44,7 +44,7 @@ gradle.beforeProject { proj ->
 
                 externalNativeBuild {
                     cmake {
-                        cppFlags "-std=c++17 -Os -DNDEBUG -pipe -fvisibility=hidden -fno-exceptions -fno-math-errno -fno-trapping-math -fno-rtti -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-function -Wno-attributes -Wno-cast-function-type -Wno-ignored-qualifiers"
+                        cppFlags "-std=c++17 -fno-exceptions -fno-rtti"
                         arguments "-DANDROID_STL=c++_static"
                     }
                 }
