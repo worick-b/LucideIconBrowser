@@ -1,6 +1,5 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
 }
 
 android {
@@ -16,7 +15,7 @@ android {
 
         externalNativeBuild {
             cmake {
-                cppFlags "-std=c++17 -O3 -DNDEBUG"
+                cppFlags "-std=c++17 -Os -DNDEBUG -fvisibility=hidden"
                 arguments "-DANDROID_STL=c++_static"
             }
         }
@@ -47,13 +46,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = '17'
-    }
 }
 
 dependencies {
-    // Zero AndroidX! Apenas a stdlib leve do Kotlin
-    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.9.24"
+    // Zero dependências! 100% Android SDK nativo + C++17
 }
