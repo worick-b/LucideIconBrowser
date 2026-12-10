@@ -87,7 +87,7 @@ jobs:
 
       - name: Compilar e Assinar APK Release
         run: |
-          gradle assembleRelease --no-daemon
+          gradle assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx2048m -Dfile.encoding=UTF-8" -Pandroid.useAndroidX=false
 
           rm -f release.keystore aligned.apk
           keytool -genkeypair -v -keystore release.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
