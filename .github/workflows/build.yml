@@ -3,34 +3,45 @@ name: Build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  build-apk:
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Importar KiraThorneUI, Icons e NanoVG do repositório oficial
+      - name: Checkout KiraThorneUI
+        uses: actions/checkout@v6
+        with:
+          repository: worick-b/KiraThorneUI
+          path: tmp_ktui
+
+      - name: Importar KiraThorneUI, Icons e NanoVG
         run: |
           mkdir -p app/src/main/cpp
-          rm -rf third_party
-          git clone --depth 1 https://github.com third_party
-          cp third_party/include/KiraThorneUI_Android.h app/src/main/cpp/
-          cp third_party/include/KiraThorneUI_Icons.h app/src/main/cpp/
-          cp third_party/third_party/nanovg/* app/src/main/cpp/
-          rm -rf third_party
+          cp tmp_ktui/include/KiraThorneUI_Android.h app/src/main/cpp/
+          cp tmp_ktui/include/KiraThorneUI_Icons.h app/src/main/cpp/
+          cp -r tmp_ktui/third_party/nanovg/* app/src/main/cpp/
+          rm -rf tmp_ktui
 
       - name: Configurar JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
 
       - name: Instalar NDK, CMake e Platform 34
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
 
       - name: Garantir AndroidManifest.xml válido
         run: |
@@ -65,16 +76,63 @@ jobs:
           open("app/src/main/AndroidManifest.xml", "w").write(xml)
           '
 
-      - name: Configurar Gradle Wrapper
-        uses: gradle/actions/setup-gradle@v3
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.7'
+          cache-disabled: true
 
-      - name: Compilar APK
-        run: gradle assembleDebug
+      - name: Compilar e Assinar APK Release
+        run: |
+          gradle assembleRelease --no-daemon
 
-      - name: Upload do APK gerado
-        uses: actions/upload-artifact@v4
+          rm -f release.keystore aligned.apk
+          keytool -genkeypair -v -keystore release.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          SIGNED_APK="app/build/outputs/apk/release/Worick-B-Lucide-Browser.apk"
+
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$UNSIGNED_APK" aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-pass pass:android --key-pass pass:android --out "$SIGNED_APK" aligned.apk
+
+      - name: Upload do artefato
+        uses: actions/upload-artifact@v6
         with:
-          name: Build
-          path: app/build/outputs/apk/debug/*.apk
+          name: lucide-browser-apk
+          path: app/build/outputs/apk/release/Worick-B-Lucide-Browser.apk
+          retention-days: 7
+
+  publish-release:
+    needs: build-apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Baixar artefato
+        uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+
+      - name: Gerar checksum SHA256
+        run: sha256sum Worick-B-Lucide-Browser.apk > sha256sums.txt
+
+      - name: Gerar comprovante de origem (Attestation)
+        uses: actions/attest@v4
+        with:
+          subject-path: 'Worick-B-Lucide-Browser.apk'
+
+      - name: Publicar APK na Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: "Lucide Icon Browser"
+          make_latest: true
+          body: |
+            Navegador nativo de ícones Lucide.
+          files: |
+            Worick-B-Lucide-Browser.apk
+            sha256sums.txt
