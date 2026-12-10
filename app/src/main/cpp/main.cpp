@@ -132,11 +132,10 @@ static void RenderAppUI() {
             return;
         }
 
-        int availW = g_ui.GetAvailWidth();
-        int minCardPx = static_cast<int>(155.0f * g_ui.dpiScale);
-        int cols = std::max(2, availW / std::max(1, minCardPx));
+        int availW_dp = static_cast<int>(g_ui.GetAvailWidth() / g_ui.dpiScale);
+        int cols = (availW_dp >= 560) ? 4 : 2;
 
-        const int btnH_dp = 42;
+        const int btnH_dp = 44;
         const int spacing_dp = g_ui.style.itemSpacingY;
         const int rowStepPx = static_cast<int>(std::round((btnH_dp + spacing_dp) * g_ui.dpiScale));
 
@@ -145,7 +144,7 @@ static void RenderAppUI() {
 
         int hiddenTopPx = std::max(0, gridTopPx - g_ui.GetCursorY());
         int firstVisibleRow = std::max(0, (hiddenTopPx / std::max(1, rowStepPx)) - 1);
-        int visibleRowsCount = std::max(15, (availHeightPx / std::max(1, rowStepPx)) + 6);
+        int visibleRowsCount = std::max(18, (availHeightPx / std::max(1, rowStepPx)) + 6);
         int lastVisibleRow = std::min(totalRows, firstVisibleRow + visibleRowsCount);
 
         if (firstVisibleRow > 0) {
@@ -153,27 +152,32 @@ static void RenderAppUI() {
             g_ui.Spacing(skipTopDp);
         }
 
-        g_ui.Columns(cols);
+        std::vector<std::string> rowLabels;
+        rowLabels.reserve(static_cast<size_t>(cols));
+
         for (int row = firstVisibleRow; row < lastVisibleRow; ++row) {
-            for (int c = 0; c < cols; ++c) {
-                int idx = row * cols + c;
-                if (idx >= totalItems) break;
+            auto rowScope = g_ui.ID(row);
+            rowLabels.clear();
 
-                auto scopeId = g_ui.ID(idx);
-                const auto* icon = filtered[static_cast<size_t>(idx)];
-                std::string label = IconLabel(icon->utf8, icon->name);
+            int startIdx = row * cols;
+            int countInRow = std::min(cols, totalItems - startIdx);
 
-                if (g_ui.Button(label, -1, btnH_dp, g_ui.style.secondaryBtn, g_ui.style.secondaryBtnHover)) {
-                    std::string code = "KTUI_Icons::";
-                    code.append(icon->name);
-                    OnCopyClipboardJNI(code);
-                    OnShowKeyboardJNI(false);
-                    g_ui.Toast("Copiado: " + code, g_ui.style.success);
-                }
-                g_ui.NextColumn();
+            for (int c = 0; c < countInRow; ++c) {
+                const auto* icon = filtered[static_cast<size_t>(startIdx + c)];
+                rowLabels.push_back(IconLabel(icon->utf8, icon->name));
+            }
+
+            // Usa o ButtonRow nativo da KiraThorneUI!
+            int clickedCol = g_ui.ButtonRow(rowLabels, btnH_dp);
+            if (clickedCol >= 0 && clickedCol < countInRow) {
+                const auto* chosen = filtered[static_cast<size_t>(startIdx + clickedCol)];
+                std::string code = "KTUI_Icons::";
+                code.append(chosen->name);
+                OnCopyClipboardJNI(code);
+                OnShowKeyboardJNI(false);
+                g_ui.Toast("Copiado: " + code, g_ui.style.success);
             }
         }
-        g_ui.Columns(1);
 
         int remainingRows = std::max(0, totalRows - lastVisibleRow);
         if (remainingRows > 0) {
