@@ -1,8 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project("lucidebrowser")
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+project(lucidebrowser LANGUAGES C CXX)
 
 add_library(
     lucidebrowser
@@ -11,21 +8,47 @@ add_library(
     nanovg.c
 )
 
+target_compile_features(lucidebrowser PRIVATE cxx_std_17)
+set_target_properties(
+    lucidebrowser
+    PROPERTIES
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+        C_VISIBILITY_PRESET hidden
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON
+)
+
 target_include_directories(
     lucidebrowser
     PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-find_library(log-lib log)
-find_library(android-lib android)
-find_library(GLESv3-lib GLESv3)
-find_library(EGL-lib EGL)
+target_compile_options(
+    lucidebrowser
+    PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-unused-function -Wno-attributes -Wno-cast-function-type -Wno-ignored-qualifiers>
+        $<$<CONFIG:Release>:-Os -ffunction-sections -fdata-sections -fno-math-errno -fno-trapping-math>
+)
+
+target_link_options(
+    lucidebrowser
+    PRIVATE
+        -Wl,-z,max-page-size=16384
+        $<$<CONFIG:Release>:-Wl,--gc-sections -Wl,--strip-all>
+)
+
+find_library(log-lib log REQUIRED)
+find_library(android-lib android REQUIRED)
+find_library(gles3-lib GLESv3 REQUIRED)
+find_library(egl-lib EGL REQUIRED)
 
 target_link_libraries(
     lucidebrowser
-    ${log-lib}
-    ${android-lib}
-    ${GLESv3-lib}
-    ${EGL-lib}
+    PRIVATE
+        ${log-lib}
+        ${android-lib}
+        ${gles3-lib}
+        ${egl-lib}
 )
