@@ -13,11 +13,11 @@ jobs:
 
       - name: Importar KiraThorneUI, Icons e NanoVG do repositório oficial
         run: |
-          rm -rf third_party/KiraThorneUI
-          git clone --depth 1 https://github.com/worick-b/KiraThorneUI third_party/KiraThorneUI
-          cp third_party/include/KiraThorneUI_Android.h app/src/main/cpp/
-          cp third_party/include/KiraThorneUI_Icons.h app/src/main/cpp/
-          cp third_party/third_party/nanovg/* app/src/main/cpp/
+          rm -rf third_party
+          git clone --depth 1 https://github.com/worick-b/KiraThorneUI third_party
+          cp third_party/KiraThorneUI/include/KiraThorneUI_Android.h app/src/main/cpp/
+          cp third_party/KiraThorneUI/include/KiraThorneUI_Icons.h app/src/main/cpp/
+          cp third_party/KiraThorneUI/third_party/nanovg/* app/src/main/cpp/
           rm -rf third_party
 
       - name: Configurar JDK 17
