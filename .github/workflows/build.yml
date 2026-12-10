@@ -79,11 +79,11 @@ jobs:
           open("app/src/main/AndroidManifest.xml", "w").write(xml)
           '
 
-      - name: Configurar Gradle
+      - name: Configurar Gradle Wrapper
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.7'
-          cache-disabled: true
+          cache-disabled: false
 
       - name: Compilar e Assinar APK Release
         run: |
