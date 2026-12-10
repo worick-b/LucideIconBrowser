@@ -6,6 +6,10 @@ pluginManagement {
     }
 }
 
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -14,64 +18,5 @@ dependencyResolutionManagement {
     }
 }
 
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'com.android.tools.build:gradle:8.5.2'
-    }
-}
-
 rootProject.name = "LucideBrowser"
 include ':app'
-
-gradle.beforeProject { proj ->
-    if (proj.name == 'app') {
-        proj.apply plugin: 'com.android.application'
-
-        proj.android {
-            namespace 'com.worickb.lucidebrowser'
-            compileSdk 34
-
-            defaultConfig {
-                applicationId "com.worickb.lucidebrowser"
-                minSdk 24
-                targetSdk 34
-                versionCode 1
-                versionName "1.0"
-
-                externalNativeBuild {
-                    cmake {
-                        cppFlags "-std=c++17 -fno-exceptions -fno-rtti"
-                        arguments "-DANDROID_STL=c++_static"
-                    }
-                }
-                ndk {
-                    abiFilters 'arm64-v8a', 'armeabi-v7a'
-                }
-            }
-
-            buildTypes {
-                release {
-                    minifyEnabled true
-                    shrinkResources true
-                    proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-                }
-            }
-
-            externalNativeBuild {
-                cmake {
-                    path "src/main/cpp/CMakeLists.txt"
-                    version "3.22.1"
-                }
-            }
-
-            compileOptions {
-                sourceCompatibility JavaVersion.VERSION_17
-                targetCompatibility JavaVersion.VERSION_17
-            }
-        }
-    }
-}
